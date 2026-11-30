@@ -48,6 +48,14 @@ class SharedAlbum:
             if host:
                 self.base_url = _base_url(self.token, host=host)
                 resp = self.session.post(self.base_url + endpoint, json=payload, timeout=30)
+        if resp.status_code == 404:
+            raise RuntimeError(
+                "iCloud returned 404 for this shared album. The public-album token "
+                "(ICLOUD_ALBUM_TOKEN) is invalid or was regenerated -- e.g. after the "
+                "album's Public Website was turned off/on, or the album was re-shared "
+                "or upgraded. Update ICLOUD_ALBUM_TOKEN to the text after '#' in the "
+                "current public link (https://www.icloud.com/sharedalbum/#<TOKEN>)."
+            )
         resp.raise_for_status()
         return resp.json()
 
