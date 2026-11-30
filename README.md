@@ -89,6 +89,19 @@ python sync.py
 `state.json` tracks what's already been synced, so re-running is safe and only
 uploads new photos. To run on a schedule locally, add it to cron/launchd.
 
+## Troubleshooting an iCloud 404
+
+The public album link may have changed, or Public Website may be disabled.
+In Photos, check the album's settings, enable **Public Website**, and copy its
+current link. Check that the link opens in a private browser window, then update
+the `ICLOUD_ALBUM_TOKEN` Actions secret with only the part after `#` and run the
+workflow again. Keep the token private.
+
+This client requires a `https://www.icloud.com/sharedalbum/#TOKEN` public link
+and Apple's legacy shared-streams API. If an upgraded album no longer provides
+such a link or the new token still returns 404, it may not be compatible with
+this client; updating the secret alone cannot fix that.
+
 ## Notes & limits
 
 - **Schedule drift:** GitHub's cron can be delayed 10–30 min — fine for a
