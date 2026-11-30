@@ -48,6 +48,14 @@ class SharedAlbum:
             if host:
                 self.base_url = _base_url(self.token, host=host)
                 resp = self.session.post(self.base_url + endpoint, json=payload, timeout=30)
+        if endpoint == "webstream" and resp.status_code == 404:
+            raise requests.HTTPError(
+                "iCloud shared album not found (HTTP 404). Check that Public Website "
+                "is enabled and update ICLOUD_ALBUM_TOKEN from the current public link. "
+                "The link must use the legacy sharedalbum/#TOKEN format; an upgraded "
+                "album may not support this API.",
+                response=resp,
+            )
         resp.raise_for_status()
         return resp.json()
 
