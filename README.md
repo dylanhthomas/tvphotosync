@@ -23,11 +23,11 @@ purpose-built script that does exactly that and nothing more.
 ## How it works
 
 ```
-iOS Shared Album --(Public Website)--> iCloud public JSON API
+iOS Shared Album --(Public Website)--> iCloud CloudKit (no login)
                                               |
                                    sync.py (every ~20 min via GitHub Actions)
                                      - list photos, diff against state.json
-                                     - download new ones (largest size)
+                                     - download new ones (original)
                                      - upload to Google Photos + add to album
                                      - record synced photo IDs in state.json
                                               |
@@ -39,8 +39,10 @@ iOS Shared Album --(Public Website)--> iCloud public JSON API
 ### 1. iCloud shared album
 1. In the Photos app, open (or create) the shared album your family uses.
 2. Album settings → enable **Public Website**.
-3. Copy the link. It looks like `https://www.icloud.com/sharedalbum/#B0aBcDeFg...`.
-   The part **after `#`** is your `ICLOUD_ALBUM_TOKEN`.
+3. Copy the link. It looks like `https://photos.icloud.com/shared/album/0aBcDeFg...`.
+   Use the whole link (or just the part after `/album/`) as your `ICLOUD_ALBUM_TOKEN`.
+   Old-style `www.icloud.com/sharedalbum/#...` links stop working once the album is
+   converted to the new shared-album format; copy the new link from the album.
 
 ### 2. Google Cloud project (free)
 1. Go to <https://console.cloud.google.com/> → create a project.
