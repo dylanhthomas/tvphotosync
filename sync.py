@@ -5,7 +5,8 @@ state.json, so re-running only uploads what is new. Videos / Live Photo
 movies are skipped (a TV screensaver shows stills).
 
 Required environment variables:
-    ICLOUD_ALBUM_TOKEN      token after '#' in the public shared-album link
+    ICLOUD_ALBUM_TOKEN      public shared-album link, or the key at its end
+                            (https://photos.icloud.com/shared/album/<KEY>)
     GOOGLE_CLIENT_ID
     GOOGLE_CLIENT_SECRET
     GOOGLE_REFRESH_TOKEN
@@ -20,7 +21,7 @@ import os
 import requests
 
 from gphotos import GooglePhotos
-from icloud import SharedAlbum, asset_url, best_derivative
+from icloud import SharedAlbum
 
 STATE_FILE = os.environ.get("STATE_FILE", "state.json")
 ALBUM_TITLE = os.environ.get("GOOGLE_ALBUM_TITLE") or "Family TV"
@@ -53,7 +54,7 @@ def main():
     photos = album.get_photos()
     new_photos = [
         p for p in photos
-        if p.get("photoGuid") not in synced and p.get("mediaAssetType") != "video"
+        if p["guid"] not in synced and not p["is_video"]
     ]
     print(f"iCloud album: {len(photos)} item(s), {len(new_photos)} new to sync")
     if not new_photos:
@@ -66,23 +67,20 @@ def main():
         save_state(state)  # persist the album id even if a later step fails
         print(f"Created Google Photos album '{ALBUM_TITLE}' ({album_id})")
 
-    urls = album.get_asset_urls([p["photoGuid"] for p in new_photos])
-
     pending = []  # (upload_token, description, guid)
     for p in new_photos:
-        guid = p["photoGuid"]
-        deriv = best_derivative(p)
-        item = urls.get(deriv["checksum"]) if deriv else None
-        if not item:
+        guid = p["guid"]
+        if not p["url"]:
             print(f"  skip {guid}: no downloadable asset")
             continue
         try:
-            data = requests.get(asset_url(item), timeout=120).content
-            token = gp.upload_bytes(data, f"{guid}.jpg")
+            resp = requests.get(p["url"], timeout=120)
+            resp.raise_for_status()
+            token = gp.upload_bytes(resp.content, p["filename"])
         except Exception as e:  # noqa: BLE001 - keep going on a single bad photo
             print(f"  skip {guid}: {e}")
             continue
-        pending.append((token, p.get("caption") or "", guid))
+        pending.append((token, p["caption"], guid))
 
     added = []
     for i in range(0, len(pending), 50):
